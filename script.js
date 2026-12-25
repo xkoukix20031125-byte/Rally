@@ -686,7 +686,7 @@ function updateGame(delta) {
     steeringInput * lateralForce * delta;
 
   const grip =
-    THREE.MathUtils.lerp(3.5, 0.65, driftAmount);
+  THREE.MathUtils.lerp(2.0, 0.35, driftAmount);
 
   driftVelocity *=
     Math.max(0, 1 - grip * delta);
