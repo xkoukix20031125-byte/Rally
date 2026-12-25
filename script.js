@@ -1,7 +1,7 @@
 
 // ======================================
-// RALLY Ver.0.6
-// COURSE SELECT + COUNTDOWN + RESULT
+// RALLY Ver.0.7
+// 15 ROUTES + ROUTE SELECTION + WARP
 // ======================================
 
 const scene = new THREE.Scene();
@@ -15,10 +15,7 @@ const camera = new THREE.PerspectiveCamera(
   1000
 );
 
-const renderer = new THREE.WebGLRenderer({
-  antialias: true
-});
-
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -113,10 +110,208 @@ const courses = {
   }
 };
 
+// ======================================
+// ROUTE DATA
+// ======================================
+
+const routeData = {
+  forest: [
+    {
+      id: "route1",
+      name: "GREEN LINE",
+      difficulty: "EASY",
+      description: "A gentle forest road with wide turns.",
+      amp: 3,
+      freq: 1.5,
+      phase: 0,
+      secondary: 1
+    },
+    {
+      id: "route2",
+      name: "SNAKE ROAD",
+      difficulty: "NORMAL",
+      description: "A winding road with continuous corners.",
+      amp: 11,
+      freq: 3.5,
+      phase: 0.5,
+      secondary: 3
+    },
+    {
+      id: "route3",
+      name: "FOREST TWIST",
+      difficulty: "HARD",
+      description: "Sharp turns and tricky direction changes.",
+      amp: 16,
+      freq: 5,
+      phase: 1.2,
+      secondary: 4
+    },
+    {
+      id: "route4",
+      name: "RIVER SIDE",
+      difficulty: "NORMAL",
+      description: "Fast straights mixed with sweeping turns.",
+      amp: 8,
+      freq: 2.2,
+      phase: 2.5,
+      secondary: 2
+    },
+    {
+      id: "route5",
+      name: "WILD TRACK",
+      difficulty: "EXPERT",
+      description: "A challenging route with tight curves.",
+      amp: 19,
+      freq: 6,
+      phase: 2,
+      secondary: 5
+    }
+  ],
+
+  mountain: [
+    {
+      id: "route1",
+      name: "HILL CLIMB",
+      difficulty: "EASY",
+      description: "A relatively gentle mountain road.",
+      amp: 5,
+      freq: 1.5,
+      phase: 0,
+      secondary: 2
+    },
+    {
+      id: "route2",
+      name: "ROCKY SNAKE",
+      difficulty: "NORMAL",
+      description: "A winding road through rocky hills.",
+      amp: 14,
+      freq: 3.5,
+      phase: 1,
+      secondary: 4
+    },
+    {
+      id: "route3",
+      name: "CLIFF EDGE",
+      difficulty: "HARD",
+      description: "Tight corners and rapid direction changes.",
+      amp: 19,
+      freq: 5.5,
+      phase: 2,
+      secondary: 5
+    },
+    {
+      id: "route4",
+      name: "HIGHWAY",
+      difficulty: "NORMAL",
+      description: "Longer straights and fast sweeping bends.",
+      amp: 9,
+      freq: 2,
+      phase: 0.8,
+      secondary: 2
+    },
+    {
+      id: "route5",
+      name: "MOUNTAIN KING",
+      difficulty: "EXPERT",
+      description: "A demanding road with many sharp turns.",
+      amp: 22,
+      freq: 6,
+      phase: 2.8,
+      secondary: 6
+    }
+  ],
+
+  desert: [
+    {
+      id: "route1",
+      name: "SAND ROAD",
+      difficulty: "EASY",
+      description: "A wide desert road with gentle corners.",
+      amp: 4,
+      freq: 1.5,
+      phase: 0,
+      secondary: 1
+    },
+    {
+      id: "route2",
+      name: "DUNE SNAKE",
+      difficulty: "NORMAL",
+      description: "A winding route through the dunes.",
+      amp: 12,
+      freq: 3.2,
+      phase: 0.8,
+      secondary: 3
+    },
+    {
+      id: "route3",
+      name: "SAND STORM",
+      difficulty: "HARD",
+      description: "A twisting road with sudden turns.",
+      amp: 18,
+      freq: 5,
+      phase: 1.5,
+      secondary: 5
+    },
+    {
+      id: "route4",
+      name: "DESERT HIGHWAY",
+      difficulty: "NORMAL",
+      description: "Fast sections and long sweeping curves.",
+      amp: 8,
+      freq: 2,
+      phase: 2.5,
+      secondary: 2
+    },
+    {
+      id: "route5",
+      name: "LOST DESERT",
+      difficulty: "EXPERT",
+      description: "A difficult route through twisting sand roads.",
+      amp: 21,
+      freq: 6,
+      phase: 0.4,
+      secondary: 6
+    }
+  ]
+};
+
 let selectedCourse = "forest";
+let selectedRoute = "route1";
+
+// ======================================
+// ROAD POSITION
+// ======================================
+
+function getSelectedRouteData() {
+  return routeData[selectedCourse].find(
+    route => route.id === selectedRoute
+  ) || routeData[selectedCourse][0];
+}
 
 function roadX(z) {
-  return courses[selectedCourse].curve(z);
+  const base = courses[selectedCourse].curve(z);
+  const route = getSelectedRouteData();
+
+  const progress = -z / 750;
+
+  const mainCurve =
+    Math.sin(progress * Math.PI * 2 * route.freq + route.phase)
+    * route.amp;
+
+  const smallCurve =
+    Math.sin(progress * Math.PI * 2 * route.freq * 2.1)
+    * route.secondary;
+
+  const longCurve =
+    Math.sin(progress * Math.PI * 2 * 0.8 + route.phase)
+    * route.amp * 0.25;
+
+  return base + mainCurve + smallCurve + longCurve;
+}
+
+function getRoadSlope(z) {
+  const step = 0.5;
+  return (roadX(z - step) - roadX(z + step)) / (step * 2);
 }
 
 // ======================================
@@ -125,6 +320,17 @@ function roadX(z) {
 
 const courseGroup = new THREE.Group();
 scene.add(courseGroup);
+
+function clearCourse() {
+  while (courseGroup.children.length > 0) {
+    const object = courseGroup.children[0];
+    courseGroup.remove(object);
+
+    object.traverse(child => {
+      if (child.geometry) child.geometry.dispose();
+    });
+  }
+}
 
 function createTree(x, z, scale = 1) {
   const tree = new THREE.Group();
@@ -165,11 +371,7 @@ function createRock(x, z, scale = 1) {
   );
 
   rock.position.set(x, scale * 0.5, z);
-  rock.scale.set(
-    scale * 1.4,
-    scale,
-    scale * 1.1
-  );
+  rock.scale.set(scale * 1.4, scale, scale * 1.1);
 
   rock.rotation.set(
     Math.random(),
@@ -224,19 +426,16 @@ function createCactus(x, z, scale = 1) {
   courseGroup.add(cactus);
 }
 
+// ======================================
+// BUILD COURSE
+// ======================================
+
 function buildCourse(courseId) {
   selectedCourse = courseId;
 
   const config = courses[courseId];
 
-  while (courseGroup.children.length > 0) {
-    const object = courseGroup.children[0];
-    courseGroup.remove(object);
-
-    object.traverse(child => {
-      if (child.geometry) child.geometry.dispose();
-    });
-  }
+  clearCourse();
 
   scene.background = new THREE.Color(config.background);
   scene.fog = new THREE.Fog(
@@ -260,10 +459,10 @@ function buildCourse(courseId) {
   ground.receiveShadow = true;
   courseGroup.add(ground);
 
-  // Road
+  // Main road
   const roadPoints = [];
 
-  for (let z = 20; z >= -750; z -= 5) {
+  for (let z = 20; z >= -750; z -= 3) {
     roadPoints.push(
       new THREE.Vector3(roadX(z), 0, z)
     );
@@ -272,7 +471,7 @@ function buildCourse(courseId) {
   const roadCurve = new THREE.CatmullRomCurve3(roadPoints);
 
   const road = new THREE.Mesh(
-    new THREE.TubeGeometry(roadCurve, 500, 5, 8, false),
+    new THREE.TubeGeometry(roadCurve, 700, 5, 8, false),
     materials.road
   );
 
@@ -285,7 +484,7 @@ function buildCourse(courseId) {
   for (const side of [-1, 1]) {
     const points = [];
 
-    for (let z = 20; z >= -750; z -= 5) {
+    for (let z = 20; z >= -750; z -= 3) {
       points.push(
         new THREE.Vector3(
           roadX(z) + side * 4.7,
@@ -298,7 +497,7 @@ function buildCourse(courseId) {
     const line = new THREE.Mesh(
       new THREE.TubeGeometry(
         new THREE.CatmullRomCurve3(points),
-        300,
+        500,
         0.09,
         5,
         false
@@ -371,7 +570,7 @@ function buildCourse(courseId) {
     }
   }
 
-  // Extra mountain peaks
+  // Mountain peaks
   if (courseId === "mountain") {
     for (let z = 10; z > -750; z -= 35) {
       for (const side of [-1, 1]) {
@@ -476,7 +675,7 @@ for (const side of [-1, 1]) {
   addBox(bodyGroup, 0.12, 0.42, 0.12, materials.metal, side * 0.8, 1.43, 1.9);
 }
 
-// Rally number panels
+// Number panels
 addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, 1.055, 0.95, 0.3);
 addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
 
@@ -531,6 +730,7 @@ for (const side of [-1, 1]) {
 
 let speed = 0;
 let running = false;
+let isWarping = false;
 let elapsed = 0;
 let lastTime = 0;
 let distance = 0;
@@ -568,6 +768,7 @@ car.position.set(roadX(0), 0, 0);
 
 const titleScreen = document.getElementById("title-screen");
 const courseScreen = document.getElementById("course-screen");
+const routeScreen = document.getElementById("route-screen");
 const countdownScreen = document.getElementById("countdown-screen");
 const resultScreen = document.getElementById("result-screen");
 
@@ -577,20 +778,34 @@ const help = document.getElementById("help");
 
 const timerElement = document.getElementById("timer");
 const speedElement = document.getElementById("speed");
-
 const countdownNumber = document.getElementById("countdown-number");
 
 const courseInfoName = document.getElementById("course-info-name");
 const courseInfoDescription = document.getElementById("course-info-description");
 
+const routeStageName = document.getElementById("route-stage-name");
+const routeList = document.getElementById("route-list");
+const routeInfoName = document.getElementById("route-info-name");
+const routeInfoDifficulty = document.getElementById("route-info-difficulty");
+const routeInfoDescription = document.getElementById("route-info-description");
+
 const resultTime = document.getElementById("result-time");
 const resultCourse = document.getElementById("result-course");
 
+const warpOverlay = document.getElementById("warp-overlay");
+
+// ======================================
+// SCREEN MANAGEMENT
+// ======================================
+
 function showScreen(screen) {
-  titleScreen.classList.add("hidden");
-  courseScreen.classList.add("hidden");
-  countdownScreen.classList.add("hidden");
-  resultScreen.classList.add("hidden");
+  [
+    titleScreen,
+    courseScreen,
+    routeScreen,
+    countdownScreen,
+    resultScreen
+  ].forEach(item => item.classList.add("hidden"));
 
   if (screen) {
     screen.classList.remove("hidden");
@@ -623,6 +838,7 @@ function selectCourse(courseId) {
   if (!courses[courseId]) return;
 
   selectedCourse = courseId;
+  selectedRoute = "route1";
 
   document.querySelectorAll(".course-card").forEach(card => {
     card.classList.toggle(
@@ -643,12 +859,84 @@ document.querySelectorAll(".course-card").forEach(card => {
   });
 });
 
+// ======================================
+// ROUTE SELECTION
+// ======================================
+
+function selectRoute(routeId) {
+  const route = routeData[selectedCourse].find(
+    item => item.id === routeId
+  );
+
+  if (!route) return;
+
+  selectedRoute = routeId;
+
+  document.querySelectorAll(".route-card").forEach(card => {
+    card.classList.toggle(
+      "selected",
+      card.dataset.route === routeId
+    );
+  });
+
+  routeInfoName.textContent = route.name;
+  routeInfoDifficulty.textContent =
+    "DIFFICULTY: " + route.difficulty;
+
+  routeInfoDescription.textContent = route.description;
+}
+
+function renderRouteSelection() {
+  const routes = routeData[selectedCourse];
+
+  routeStageName.textContent = courses[selectedCourse].name;
+
+  routeList.innerHTML = "";
+
+  routes.forEach((route, index) => {
+    const card = document.createElement("button");
+
+    card.className = "route-card";
+    card.dataset.route = route.id;
+
+    card.innerHTML = `
+      <div class="route-card-top">
+        <span class="route-card-number">0${index + 1}</span>
+        <span class="route-card-difficulty">${route.difficulty}</span>
+      </div>
+      <div class="route-card-name">${route.name}</div>
+      <div class="route-card-description">${route.description}</div>
+    `;
+
+    card.addEventListener("click", () => {
+      selectRoute(route.id);
+    });
+
+    routeList.appendChild(card);
+  });
+
+  selectRoute(selectedRoute);
+}
+
+// ======================================
+// MENU BUTTONS
+// ======================================
+
 document.getElementById("start").addEventListener("click", () => {
   showScreen(courseScreen);
 });
 
 document.getElementById("back-title").addEventListener("click", () => {
   showScreen(titleScreen);
+});
+
+document.getElementById("course-next").addEventListener("click", () => {
+  renderRouteSelection();
+  showScreen(routeScreen);
+});
+
+document.getElementById("route-back").addEventListener("click", () => {
+  showScreen(courseScreen);
 });
 
 document.getElementById("ready").addEventListener("click", () => {
@@ -663,6 +951,7 @@ document.getElementById("retry").addEventListener("click", () => {
 
 document.getElementById("result-title").addEventListener("click", () => {
   running = false;
+  isWarping = false;
   showRaceUI(false);
   showScreen(titleScreen);
 });
@@ -687,14 +976,13 @@ if (pedals) {
 
 let countdownInterval = null;
 
-function startGame() {
-  running = false;
+function resetCar() {
   speed = 0;
   distance = 0;
   elapsed = 0;
 
   steeringAngle = 0;
-  carYaw = 0;
+  carYaw = Math.atan(getRoadSlope(0));
   driftVelocity = 0;
   driftAmount = 0;
   suspensionOffset = 0;
@@ -708,7 +996,7 @@ function startGame() {
   bodyGroup.rotation.set(0, 0, 0);
 
   car.position.set(roadX(0), 0, 0);
-  car.rotation.set(0, 0, 0);
+  car.rotation.set(0, carYaw, 0);
 
   wheels.forEach(wheel => {
     wheel.pivot.rotation.set(0, 0, 0);
@@ -719,6 +1007,21 @@ function startGame() {
 
   timerElement.textContent = formatTime(0);
   speedElement.textContent = "0 km/h";
+}
+
+function startGame() {
+  running = false;
+  isWarping = false;
+
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+
+  warpOverlay.classList.remove("active");
+  warpOverlay.classList.add("hidden");
+
+  resetCar();
 
   touch = {
     left: false,
@@ -735,10 +1038,6 @@ function startGame() {
 
   let count = 3;
   countdownNumber.textContent = count;
-
-  if (countdownInterval) {
-    clearInterval(countdownInterval);
-  }
 
   countdownInterval = setInterval(() => {
     count--;
@@ -881,11 +1180,82 @@ function checkOffRoad() {
 }
 
 // ======================================
+// WARP / RECOVERY
+// ======================================
+
+function warpBackToRoad() {
+  if (isWarping || !running) return;
+
+  isWarping = true;
+
+  touch = {
+    left: false,
+    right: false,
+    gas: false,
+    brake: false,
+    drift: false
+  };
+
+  keys = {};
+
+  warpOverlay.classList.remove("hidden");
+  warpOverlay.classList.remove("active");
+
+  // Restart the CSS animation
+  void warpOverlay.offsetWidth;
+
+  warpOverlay.classList.add("active");
+
+  // Move the car while the screen is dark
+  setTimeout(() => {
+    const safeZ = THREE.MathUtils.clamp(
+      car.position.z,
+      -740,
+      10
+    );
+
+    const safeX = roadX(safeZ);
+
+    car.position.set(safeX, 0, safeZ);
+
+    // Match the car direction to the road
+    carYaw = Math.atan(getRoadSlope(safeZ));
+    car.rotation.y = carYaw;
+
+    // Reset unstable movement
+    driftVelocity = 0;
+    driftAmount = 0;
+    rearSlipAngle = 0;
+    steeringAngle = 0;
+
+    frontWheels.forEach(wheel => {
+      wheel.rotation.y = 0;
+    });
+
+    rearWheels.forEach(wheel => {
+      wheel.rotation.y = 0;
+    });
+
+    // Reduce speed slightly after recovery
+    speed *= 0.65;
+
+  }, 570);
+
+  // Finish the fade
+  setTimeout(() => {
+    warpOverlay.classList.remove("active");
+    warpOverlay.classList.add("hidden");
+
+    isWarping = false;
+  }, 1200);
+}
+
+// ======================================
 // VEHICLE PHYSICS
 // ======================================
 
 function updateGame(delta) {
-  if (!running) return;
+  if (!running || isWarping) return;
 
   const gas =
     touch.gas ||
@@ -961,8 +1331,7 @@ function updateGame(delta) {
     (driftTarget - driftAmount) *
     Math.min(delta * (driftTarget ? 3.8 : 2.4), 1);
 
-  const driftSteerPower =
-    5 + speedFactor * 3;
+  const driftSteerPower = 5 + speedFactor * 3;
 
   const lateralForce = THREE.MathUtils.lerp(
     0.3,
@@ -1015,14 +1384,19 @@ function updateGame(delta) {
 
   distance += movement;
 
-  // Off-road speed
+  // Off-road detection
   checkOffRoad();
 
+  // Warp if the car leaves the selected route
+  if (outsideWheels >= 3) {
+    warpBackToRoad();
+    return;
+  }
+
+  // Off-road speed limits
   let roadSpeedLimit = maxSpeed;
 
-  if (outsideWheels >= 4) {
-    roadSpeedLimit = maxSpeed * 0.25;
-  } else if (outsideWheels >= 3) {
+  if (outsideWheels >= 2) {
     roadSpeedLimit = maxSpeed * 0.55;
   }
 
@@ -1102,7 +1476,11 @@ function finishGame() {
   speed = 0;
 
   resultTime.textContent = formatTime(elapsed);
-  resultCourse.textContent = courses[selectedCourse].name;
+
+  resultCourse.textContent =
+    courses[selectedCourse].name +
+    " / " +
+    getSelectedRouteData().name;
 
   showRaceUI(false);
   showScreen(resultScreen);
@@ -1134,6 +1512,8 @@ function animate(now) {
 
 buildCourse(selectedCourse);
 selectCourse(selectedCourse);
+renderRouteSelection();
+
 showScreen(titleScreen);
 showRaceUI(false);
 
