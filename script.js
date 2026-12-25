@@ -1,7 +1,6 @@
-
 // ======================================
-// RALLY Ver.0.3
-// INDEPENDENT STEERING + DRIFT
+// RALLY Ver.0.4
+// SUSPENSION + SMOOTH DRIFT + CORRECT WHEEL ROTATION
 // ======================================
 
 const scene = new THREE.Scene();
@@ -203,6 +202,10 @@ for (let z = 15; z > -750; z -= 9) {
 const car = new THREE.Group();
 scene.add(car);
 
+// Body is separated from the wheels so suspension can move it independently.
+const bodyGroup = new THREE.Group();
+car.add(bodyGroup);
+
 function addBox(parent, w, h, d, material, x, y, z) {
   const mesh = new THREE.Mesh(
     new THREE.BoxGeometry(w, h, d),
@@ -218,9 +221,9 @@ function addBox(parent, w, h, d, material, x, y, z) {
 }
 
 // Body
-addBox(car, 2.05, 0.65, 4.1, materials.red, 0, 0.8, 0);
-addBox(car, 1.95, 0.18, 1.2, materials.red, 0, 1.18, -1.35);
-addBox(car, 1.95, 0.25, 1.0, materials.red, 0, 1.12, 1.5);
+addBox(bodyGroup, 2.05, 0.65, 4.1, materials.red, 0, 0.8, 0);
+addBox(bodyGroup, 1.95, 0.18, 1.2, materials.red, 0, 1.18, -1.35);
+addBox(bodyGroup, 1.95, 0.25, 1.0, materials.red, 0, 1.12, 1.5);
 
 // Cabin
 const cabin = new THREE.Mesh(
@@ -230,22 +233,22 @@ const cabin = new THREE.Mesh(
 
 cabin.position.set(0, 1.48, 0.05);
 cabin.castShadow = true;
-car.add(cabin);
+bodyGroup.add(cabin);
 
 // Roof
-addBox(car, 1.6, 0.16, 1.75, materials.red, 0, 1.92, 0.05);
+addBox(bodyGroup, 1.6, 0.16, 1.75, materials.red, 0, 1.92, 0.05);
 
 // Side details
 for (const side of [-1, 1]) {
-  addBox(car, 0.12, 0.65, 1.85, materials.red, side * 0.83, 1.48, 0.05);
-  addBox(car, 0.28, 0.16, 0.22, materials.black, side * 1.12, 1.35, -0.65);
-  addBox(car, 0.035, 0.13, 1.2, materials.white, side * 1.04, 0.9, 0.35);
+  addBox(bodyGroup, 0.12, 0.65, 1.85, materials.red, side * 0.83, 1.48, 0.05);
+  addBox(bodyGroup, 0.28, 0.16, 0.22, materials.black, side * 1.12, 1.35, -0.65);
+  addBox(bodyGroup, 0.035, 0.13, 1.2, materials.white, side * 1.04, 0.9, 0.35);
 }
 
 // Front grille and bumpers
-addBox(car, 0.9, 0.28, 0.08, materials.black, 0, 0.78, -2.09);
-addBox(car, 2.2, 0.22, 0.25, materials.black, 0, 0.48, -2.12);
-addBox(car, 2.1, 0.2, 0.25, materials.black, 0, 0.48, 2.12);
+addBox(bodyGroup, 0.9, 0.28, 0.08, materials.black, 0, 0.78, -2.09);
+addBox(bodyGroup, 2.2, 0.22, 0.25, materials.black, 0, 0.48, -2.12);
+addBox(bodyGroup, 2.1, 0.2, 0.25, materials.black, 0, 0.48, 2.12);
 
 // Front lights
 for (const side of [-1, 1]) {
@@ -255,24 +258,24 @@ for (const side of [-1, 1]) {
   );
 
   light.position.set(side * 0.72, 1.02, -2.1);
-  car.add(light);
+  bodyGroup.add(light);
 }
 
 // Rear lights
 for (const side of [-1, 1]) {
-  addBox(car, 0.42, 0.2, 0.08, materials.darkRed, side * 0.72, 1.0, 2.08);
+  addBox(bodyGroup, 0.42, 0.2, 0.08, materials.darkRed, side * 0.72, 1.0, 2.08);
 }
 
 // Spoiler
-addBox(car, 2.15, 0.12, 0.35, materials.black, 0, 1.65, 1.9);
+addBox(bodyGroup, 2.15, 0.12, 0.35, materials.black, 0, 1.65, 1.9);
 
 for (const side of [-1, 1]) {
-  addBox(car, 0.12, 0.42, 0.12, materials.metal, side * 0.8, 1.43, 1.9);
+  addBox(bodyGroup, 0.12, 0.42, 0.12, materials.metal, side * 0.8, 1.43, 1.9);
 }
 
 // Rally number panels
-addBox(car, 0.06, 0.45, 0.65, materials.white, 1.055, 0.95, 0.3);
-addBox(car, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
+addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, 1.055, 0.95, 0.3);
+addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
 
 // ======================================
 // INDEPENDENT WHEELS
@@ -280,6 +283,7 @@ addBox(car, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
 
 const wheels = [];
 const frontWheels = [];
+const rearWheels = [];
 
 function createWheel(side, z, isFront) {
   const pivot = new THREE.Group();
@@ -313,6 +317,8 @@ function createWheel(side, z, isFront) {
 
   if (isFront) {
     frontWheels.push(pivot);
+  } else {
+    rearWheels.push(pivot);
   }
 }
 
@@ -337,6 +343,11 @@ let steeringAngle = 0;
 let carYaw = 0;
 let driftVelocity = 0;
 let driftAmount = 0;
+let suspensionOffset = 0;
+let suspensionVelocity = 0;
+let bodyPitch = 0;
+let bodyRoll = 0;
+let rearSlipAngle = 0;
 
 const maxSpeed = 55;
 const acceleration = 23;
@@ -359,7 +370,6 @@ car.position.set(roadX(0), 0, 0);
 // DRIFT BUTTON
 // ======================================
 
-// Add a dedicated drift button to the existing controls.
 const pedals = document.querySelector(".pedals");
 const driftButton = document.createElement("button");
 
@@ -414,6 +424,18 @@ function startGame() {
   carYaw = 0;
   driftVelocity = 0;
   driftAmount = 0;
+  suspensionOffset = 0;
+  suspensionVelocity = 0;
+  bodyPitch = 0;
+  bodyRoll = 0;
+  rearSlipAngle = 0;
+
+  bodyGroup.position.set(0, 0, 0);
+  bodyGroup.rotation.set(0, 0, 0);
+
+  rearWheels.forEach(wheel => {
+    wheel.rotation.y = 0;
+  });
 
   running = true;
 
@@ -574,13 +596,13 @@ function updateGame(delta) {
   // FRONT WHEEL STEERING
   // ==================================
 
-  const maxSteering = 0.48;
-
+  const speedFactor = speed / maxSpeed;
+  const maxSteering = THREE.MathUtils.lerp(0.48, 0.30, speedFactor);
   const targetSteering = steeringInput * maxSteering;
 
   steeringAngle +=
     (targetSteering - steeringAngle) *
-    Math.min(delta * 8, 1);
+    Math.min(delta * 7, 1);
 
   frontWheels.forEach(wheel => {
     wheel.rotation.y = steeringAngle;
@@ -590,40 +612,36 @@ function updateGame(delta) {
   // CAR DIRECTION
   // ==================================
 
-  const speedFactor = speed / maxSpeed;
-
-  // Front wheel angle controls the car's heading.
-  // The body follows the steering instead of rotating instantly.
   const turnRate =
     (speed / wheelBase) *
     Math.tan(steeringAngle);
 
   carYaw -= turnRate * delta;
-
-  // Gently limit excessive heading changes.
   carYaw = THREE.MathUtils.clamp(carYaw, -1.2, 1.2);
 
   // ==================================
-  // DRIFT PHYSICS
+  // SMOOTH DRIFT PHYSICS
   // ==================================
 
-  if (drifting && speed > 5) {
-    // Handbrake makes the rear slide outward.
-    driftVelocity +=
-      steeringInput * (5 + speedFactor * 8) * delta;
-  } else {
-    // Normal driving has stronger grip.
-    driftVelocity +=
-      steeringInput * speedFactor * 1.2 * delta;
-  }
+  const driftTarget = drifting && speed > 5 ? 1 : 0;
 
-  // Lateral grip
-  const grip = drifting ? 0.65 : 3.5;
+  driftAmount +=
+    (driftTarget - driftAmount) *
+    Math.min(delta * (driftTarget ? 3.8 : 2.4), 1);
 
-  driftVelocity *= Math.max(
-    0,
-    1 - grip * delta
+  const driftSteerPower = 5 + speedFactor * 8;
+
+  const lateralForce = THREE.MathUtils.lerp(
+    1.2,
+    driftSteerPower,
+    driftAmount
   );
+
+  driftVelocity += steeringInput * lateralForce * delta;
+
+  const grip = THREE.MathUtils.lerp(3.5, 0.65, driftAmount);
+
+  driftVelocity *= Math.max(0, 1 - grip * delta);
 
   driftVelocity = THREE.MathUtils.clamp(
     driftVelocity,
@@ -631,11 +649,19 @@ function updateGame(delta) {
     10
   );
 
-  driftAmount = THREE.MathUtils.clamp(
-    Math.abs(driftVelocity) / 8,
-    0,
-    1
+  const slipTarget = THREE.MathUtils.clamp(
+    -driftVelocity * 0.035,
+    -0.22,
+    0.22
   );
+
+  rearSlipAngle +=
+    (slipTarget * driftAmount - rearSlipAngle) *
+    Math.min(delta * 5, 1);
+
+  rearWheels.forEach(wheel => {
+    wheel.rotation.y = rearSlipAngle;
+  });
 
   // ==================================
   // POSITION
@@ -645,7 +671,6 @@ function updateGame(delta) {
 
   laneOffset += lateralMovement;
 
-  // Small steering movement when not drifting
   if (!drifting) {
     laneOffset += steeringInput * speedFactor * 1.2 * delta;
   }
@@ -661,31 +686,60 @@ function updateGame(delta) {
   distance += movement;
   car.position.z = -distance;
 
-  // Keep the vehicle positioned relative to the road.
   car.position.x =
     roadX(car.position.z) + laneOffset;
 
   // ==================================
-  // BODY ROTATION AND ROLL
+  // SUSPENSION + BODY MOVEMENT
   // ==================================
 
-  // The car's body follows its own steering direction.
   car.rotation.y = carYaw;
 
-  // Body leans while steering.
-  const targetRoll =
-    -steeringInput * 0.08 -
-    driftVelocity * 0.012;
+  const roadBump =
+    Math.sin(distance * 0.095) * 0.025 +
+    Math.sin(distance * 0.21) * 0.012;
 
-  car.rotation.z +=
-    (targetRoll - car.rotation.z) *
+  const suspensionTarget = roadBump * speedFactor;
+
+  suspensionVelocity +=
+    (suspensionTarget - suspensionOffset) * 34 * delta;
+
+  suspensionVelocity *= Math.max(0, 1 - 10 * delta);
+
+  suspensionOffset += suspensionVelocity * delta;
+
+  const targetRoll =
+    -steeringInput * 0.075 -
+    driftVelocity * 0.010;
+
+  bodyRoll +=
+    (targetRoll - bodyRoll) *
+    Math.min(delta * 5, 1);
+
+  const targetPitch =
+    (brake ? 0.055 : 0) -
+    (gas ? 0.025 : 0) +
+    Math.sin(distance * 0.095) * 0.008 * speedFactor;
+
+  bodyPitch +=
+    (targetPitch - bodyPitch) *
     Math.min(delta * 4, 1);
 
+  bodyGroup.position.y = suspensionOffset;
+  bodyGroup.rotation.x = bodyPitch;
+  bodyGroup.rotation.z = bodyRoll;
+
   // ==================================
-  // WHEEL ROTATION
+  // WHEEL MOVEMENT
   // ==================================
 
-  wheels.forEach(wheel => {
+  wheels.forEach((wheel, index) => {
+    wheel.pivot.position.y =
+      0.48 +
+      suspensionOffset * 0.35 +
+      Math.sin(distance * 0.095 + index * 1.7) *
+      0.018 * speedFactor;
+
     wheel.tire.rotation.x -= movement * 1.5;
     wheel.rim.rotation.x -= movement * 1.5;
   });
@@ -694,11 +748,6 @@ function updateGame(delta) {
   // TIMER AND SPEED
   // ==================================
 
-  car.position.y =
-    Math.sin(elapsed * 12) *
-    0.025 *
-    speedFactor;
-
   elapsed += delta;
 
   timerElement.textContent = formatTime(elapsed);
@@ -706,7 +755,6 @@ function updateGame(delta) {
   speedElement.textContent =
     Math.round(speed * 3.6) + " km/h";
 
-  // Finish
   if (distance >= 750) {
     finishGame();
   }
