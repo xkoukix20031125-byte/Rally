@@ -181,7 +181,6 @@
   roof.position.set(0, 1.73, -0.25);
   car.add(roof);
 
-  // SPOILER
   const spoiler = new THREE.Mesh(
     new THREE.BoxGeometry(2, 0.12, 0.3),
     materials.black
@@ -217,7 +216,7 @@
     car.add(light);
   }
 
-  // START POSITION
+  // GAME STATE
   let distance = 0;
   let speed = 0;
   let steering = 0;
@@ -239,6 +238,7 @@
     brake: false
   };
 
+  // TOUCH CONTROLS
   function bindButton(id, key) {
     const button = document.getElementById(id);
 
@@ -265,6 +265,7 @@
   bindButton("accelerate", "accelerate");
   bindButton("brake", "brake");
 
+  // KEYBOARD
   window.addEventListener("keydown", e => {
     keys[e.key.toLowerCase()] = true;
 
@@ -277,15 +278,44 @@
     keys[e.key.toLowerCase()] = false;
   });
 
+  // CAMERA TARGET
+  const cameraPosition = new THREE.Vector3();
+  const cameraTarget = new THREE.Vector3();
+
+  function updateCamera() {
+    cameraPosition.set(
+      car.position.x,
+      3.5,
+      car.position.z + 9
+    );
+
+    cameraTarget.set(
+      car.position.x,
+      0.8,
+      car.position.z - 5
+    );
+
+    camera.position.copy(cameraPosition);
+    camera.lookAt(cameraTarget);
+  }
+
+  // START
   function startRace() {
     distance = 0;
     speed = 0;
     steering = 0;
     elapsed = 0;
     running = true;
+
     car.position.set(roadX(0), 0, 0);
     car.rotation.set(0, 0, 0);
+
+    timerElement.textContent = "00:00.000";
+    speedElement.textContent = "0 km/h";
+
     message.style.display = "none";
+
+    updateCamera();
   }
 
   startButton.addEventListener("click", startRace);
@@ -299,6 +329,7 @@
     startButton.textContent = "RESTART";
   }
 
+  // UPDATE
   function update(dt) {
     if (!running) return;
 
@@ -320,7 +351,6 @@
     steering += (steerInput - steering) * Math.min(1, dt * 5);
 
     const currentZ = -distance;
-    const center = roadX(distance);
 
     car.position.x += steering * speed * 0.055 * dt * 8;
     car.position.z = currentZ;
@@ -338,20 +368,7 @@
       wheel.rotation.x += speed * dt * 0.15;
     }
 
-    const target = new THREE.Vector3(
-      car.position.x,
-      4.5,
-      car.position.z + 8
-    );
-
-    const cameraPosition = new THREE.Vector3(
-      car.position.x,
-      3.2,
-      car.position.z + 9
-    );
-
-    camera.position.lerp(cameraPosition, 1 - Math.pow(0.001, dt));
-    camera.lookAt(target);
+    updateCamera();
 
     speedElement.textContent = Math.round(speed * 4) + " km/h";
 
@@ -369,6 +386,7 @@
     }
   }
 
+  // ANIMATION
   function animate(time) {
     requestAnimationFrame(animate);
 
@@ -379,9 +397,11 @@
     renderer.render(scene, camera);
   }
 
-  // INITIAL CAMERA
-  camera.position.set(0, 4, 10);
-  camera.lookAt(0, 0, -10);
+  // INITIAL CAMERA - FIXED
+  car.position.set(roadX(0), 0, 0);
+
+  camera.position.set(0, 3.5, 9);
+  camera.lookAt(0, 0.8, -5);
 
   window.addEventListener("resize", () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -391,4 +411,3 @@
 
   animate(0);
 })();
-
