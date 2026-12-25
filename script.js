@@ -1,8 +1,8 @@
 
-// ======================================
-// RALLY Ver.0.7
-// 15 ROUTES + ROUTE SELECTION + WARP
-// ======================================
+ // ======================================
+ // RALLY Ver.0.8
+ // WIDER ROAD + TREE RECOVERY + REVERSE
+ // ======================================
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
@@ -459,7 +459,7 @@ function buildCourse(courseId) {
   ground.receiveShadow = true;
   courseGroup.add(ground);
 
-  // Main road
+  // Main road: wider than Ver.0.7
   const roadPoints = [];
 
   for (let z = 20; z >= -750; z -= 3) {
@@ -471,7 +471,7 @@ function buildCourse(courseId) {
   const roadCurve = new THREE.CatmullRomCurve3(roadPoints);
 
   const road = new THREE.Mesh(
-    new THREE.TubeGeometry(roadCurve, 700, 5, 8, false),
+    new THREE.TubeGeometry(roadCurve, 700, 6.5, 8, false),
     materials.road
   );
 
@@ -487,7 +487,7 @@ function buildCourse(courseId) {
     for (let z = 20; z >= -750; z -= 3) {
       points.push(
         new THREE.Vector3(
-          roadX(z) + side * 4.7,
+          roadX(z) + side * 6.2,
           0.08,
           z
         )
@@ -524,14 +524,15 @@ function buildCourse(courseId) {
     const center = roadX(z);
 
     if (courseId === "forest") {
+      // Trees moved closer to the road
       createTree(
-        center - 11 - Math.random() * 8,
+        center - 9.5 - Math.random() * 5,
         z,
         0.8 + Math.random() * 0.7
       );
 
       createTree(
-        center + 11 + Math.random() * 8,
+        center + 9.5 + Math.random() * 5,
         z,
         0.8 + Math.random() * 0.7
       );
@@ -749,6 +750,7 @@ let outsideWheels = 0;
 const maxSpeed = 55;
 const acceleration = 23;
 const braking = 45;
+const reverseMaxSpeed = 18;
 
 let keys = {};
 
@@ -1170,7 +1172,8 @@ function checkOffRoad() {
     const distanceFromCenter =
       Math.abs(worldPosition.x - center);
 
-    if (distanceFromCenter > 4.7) {
+    // Recovery boundary: near the trees
+    if (distanceFromCenter > 9.0) {
       count++;
     }
   });
@@ -1201,7 +1204,6 @@ function warpBackToRoad() {
   warpOverlay.classList.remove("hidden");
   warpOverlay.classList.remove("active");
 
-  // Restart the CSS animation
   void warpOverlay.offsetWidth;
 
   warpOverlay.classList.add("active");
@@ -1218,11 +1220,9 @@ function warpBackToRoad() {
 
     car.position.set(safeX, 0, safeZ);
 
-    // Match the car direction to the road
     carYaw = Math.atan(getRoadSlope(safeZ));
     car.rotation.y = carYaw;
 
-    // Reset unstable movement
     driftVelocity = 0;
     driftAmount = 0;
     rearSlipAngle = 0;
@@ -1236,12 +1236,10 @@ function warpBackToRoad() {
       wheel.rotation.y = 0;
     });
 
-    // Reduce speed slightly after recovery
     speed *= 0.65;
 
   }, 570);
 
-  // Finish the fade
   setTimeout(() => {
     warpOverlay.classList.remove("active");
     warpOverlay.classList.add("hidden");
@@ -1284,20 +1282,34 @@ function updateGame(delta) {
   const steeringInput =
     (right ? 1 : 0) - (left ? 1 : 0);
 
-  // Acceleration
+  // Acceleration + Reverse
   if (gas) {
-    speed += acceleration * delta;
+    if (speed < 0) {
+      speed += braking * delta;
+    } else {
+      speed += acceleration * delta;
+    }
+  } else if (brake) {
+    if (speed > 0) {
+      speed -= braking * delta;
+    } else {
+      speed -= acceleration * 0.65 * delta;
+    }
   } else {
-    speed -= 7 * delta;
+    if (speed > 0) {
+      speed = Math.max(0, speed - 7 * delta);
+    } else {
+      speed = Math.min(0, speed + 7 * delta);
+    }
   }
 
-  if (brake) {
-    speed -= braking * delta;
-  }
+  speed = THREE.MathUtils.clamp(
+    speed,
+    -reverseMaxSpeed,
+    maxSpeed
+  );
 
-  speed = THREE.MathUtils.clamp(speed, 0, maxSpeed);
-
-  const speedFactor = speed / maxSpeed;
+  const speedFactor = Math.abs(speed) / maxSpeed;
 
   // Front steering
   const maxSteering =
@@ -1314,13 +1326,15 @@ function updateGame(delta) {
     wheel.rotation.y = steeringAngle;
   });
 
-  // Manual direction
+  // Reverse steering
   const turnRate =
-    (speed / (speed + 18)) *
+    (Math.abs(speed) / (Math.abs(speed) + 18)) *
     2.2 *
     Math.tan(steeringAngle);
 
-  carYaw -= turnRate * delta;
+  const direction = speed < 0 ? -1 : 1;
+
+  carYaw -= turnRate * delta * direction;
   car.rotation.y = carYaw;
 
   // Drift
@@ -1382,12 +1396,12 @@ function updateGame(delta) {
     -Math.cos(carYaw) * movement -
     Math.sin(carYaw) * lateralMovement;
 
-  distance += movement;
+  // Only forward movement counts toward the finish
+  distance += Math.max(0, movement);
 
   // Off-road detection
   checkOffRoad();
 
-  // Warp if the car leaves the selected route
   if (outsideWheels >= 3) {
     warpBackToRoad();
     return;
@@ -1400,7 +1414,9 @@ function updateGame(delta) {
     roadSpeedLimit = maxSpeed * 0.55;
   }
 
-  speed = Math.min(speed, roadSpeedLimit);
+  if (speed > roadSpeedLimit) {
+    speed = roadSpeedLimit;
+  }
 
   // Suspension
   const roadBump =
@@ -1430,7 +1446,7 @@ function updateGame(delta) {
     Math.min(delta * 5, 1);
 
   const targetPitch =
-    (brake ? 0.055 : 0) -
+    (brake && speed > 0 ? 0.055 : 0) -
     (gas ? 0.025 : 0) +
     Math.sin(distance * 0.095) *
     0.008 * speedFactor;
@@ -1455,12 +1471,14 @@ function updateGame(delta) {
     wheel.rim.rotation.x -= movement * 1.5;
   });
 
-  // Timer
+  // Timer and speed display
   elapsed += delta;
 
   timerElement.textContent = formatTime(elapsed);
+
   speedElement.textContent =
-    Math.round(speed * 3.6) + " km/h";
+    Math.round(Math.abs(speed) * 3.6) +
+    (speed < 0 ? " km/h REV" : " km/h");
 
   if (distance >= 750) {
     finishGame();
