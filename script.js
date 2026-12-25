@@ -1,8 +1,8 @@
 
 // ======================================
-// RALLY Ver.1.0
+// RALLY Ver.1.1
+// CAR SELECT + CAR PERFORMANCE
 // POWERFUL DRIFT + ROAD ALIGNED RECOVERY
-// WIDER ROAD + TREE RECOVERY + REVERSE
 // ======================================
 
 const scene = new THREE.Scene();
@@ -278,6 +278,63 @@ const routeData = {
 
 let selectedCourse = "forest";
 let selectedRoute = "route1";
+
+// ======================================
+// CAR SELECT DATA
+// ======================================
+
+let selectedCar = "rally";
+
+const carTypes = {
+  sport: {
+    name: "SPORT",
+    description: "High acceleration and top speed.",
+    color: 0x2479d0,
+    maxSpeed: 62,
+    acceleration: 30,
+    braking: 48,
+    reverseMaxSpeed: 20,
+    grip: 0.85,
+    steering: 1.08,
+    bodyScale: [1.04, 0.88, 1.08],
+    wheelScale: 0.92,
+    wheelHeight: 0.48
+  },
+
+  rally: {
+    name: "RALLY",
+    description: "Balanced performance for every course.",
+    color: 0xc51f27,
+    maxSpeed: 55,
+    acceleration: 23,
+    braking: 45,
+    reverseMaxSpeed: 18,
+    grip: 1.0,
+    steering: 1.0,
+    bodyScale: [1, 1, 1],
+    wheelScale: 1,
+    wheelHeight: 0.48
+  },
+
+  offroad: {
+    name: "OFFROAD",
+    description: "Stable handling and powerful tires.",
+    color: 0xd2a33c,
+    maxSpeed: 52,
+    acceleration: 21,
+    braking: 48,
+    reverseMaxSpeed: 18,
+    grip: 1.3,
+    steering: 0.92,
+    bodyScale: [1.02, 1.08, 1],
+    wheelScale: 1.18,
+    wheelHeight: 0.58
+  }
+};
+
+function getCarStats() {
+  return carTypes[selectedCar] || carTypes.rally;
+}
 
 // ======================================
 // ROAD POSITION
@@ -723,6 +780,27 @@ for (const side of [-1, 1]) {
 }
 
 // ======================================
+// APPLY CAR STYLE
+// ======================================
+
+function applyCarStyle() {
+  const stats = getCarStats();
+
+  materials.red.color.setHex(stats.color);
+
+  bodyGroup.scale.set(
+    stats.bodyScale[0],
+    stats.bodyScale[1],
+    stats.bodyScale[2]
+  );
+
+  wheels.forEach(wheel => {
+    wheel.pivot.scale.setScalar(stats.wheelScale);
+    wheel.pivot.position.y = stats.wheelHeight;
+  });
+}
+
+// ======================================
 // GAME STATE
 // ======================================
 
@@ -743,11 +821,6 @@ let bodyPitch = 0;
 let bodyRoll = 0;
 let rearSlipAngle = 0;
 let outsideWheels = 0;
-
-const maxSpeed = 55;
-const acceleration = 23;
-const braking = 45;
-const reverseMaxSpeed = 18;
 
 let keys = {};
 
@@ -770,6 +843,7 @@ car.rotation.set(0, carYaw, 0);
 const titleScreen = document.getElementById("title-screen");
 const courseScreen = document.getElementById("course-screen");
 const routeScreen = document.getElementById("route-screen");
+const carScreen = document.getElementById("car-screen");
 const countdownScreen = document.getElementById("countdown-screen");
 const resultScreen = document.getElementById("result-screen");
 
@@ -790,6 +864,9 @@ const routeInfoName = document.getElementById("route-info-name");
 const routeInfoDifficulty = document.getElementById("route-info-difficulty");
 const routeInfoDescription = document.getElementById("route-info-description");
 
+const carInfoName = document.getElementById("car-info-name");
+const carInfoDescription = document.getElementById("car-info-description");
+
 const resultTime = document.getElementById("result-time");
 const resultCourse = document.getElementById("result-course");
 
@@ -804,9 +881,12 @@ function showScreen(screen) {
     titleScreen,
     courseScreen,
     routeScreen,
+    carScreen,
     countdownScreen,
     resultScreen
-  ].forEach(item => item.classList.add("hidden"));
+  ].forEach(item => {
+    if (item) item.classList.add("hidden");
+  });
 
   if (screen) {
     screen.classList.remove("hidden");
@@ -920,6 +1000,36 @@ function renderRouteSelection() {
 }
 
 // ======================================
+// CAR SELECTION
+// ======================================
+
+function selectCar(carId) {
+  if (!carTypes[carId]) return;
+
+  selectedCar = carId;
+
+  document.querySelectorAll(".car-card").forEach(card => {
+    card.classList.toggle(
+      "selected",
+      card.dataset.car === carId
+    );
+  });
+
+  const stats = getCarStats();
+
+  carInfoName.textContent = stats.name;
+  carInfoDescription.textContent = stats.description;
+
+  applyCarStyle();
+}
+
+document.querySelectorAll(".car-card").forEach(card => {
+  card.addEventListener("click", () => {
+    selectCar(card.dataset.car);
+  });
+});
+
+// ======================================
 // MENU BUTTONS
 // ======================================
 
@@ -941,11 +1051,22 @@ document.getElementById("route-back").addEventListener("click", () => {
 });
 
 document.getElementById("ready").addEventListener("click", () => {
+  selectCar(selectedCar);
+  showScreen(carScreen);
+});
+
+document.getElementById("car-back").addEventListener("click", () => {
+  showScreen(routeScreen);
+});
+
+document.getElementById("car-ready").addEventListener("click", () => {
+  applyCarStyle();
   buildCourse(selectedCourse);
   startGame();
 });
 
 document.getElementById("retry").addEventListener("click", () => {
+  applyCarStyle();
   buildCourse(selectedCourse);
   startGame();
 });
@@ -1002,7 +1123,7 @@ function resetCar() {
 
   wheels.forEach(wheel => {
     wheel.pivot.rotation.set(0, 0, 0);
-    wheel.pivot.position.y = 0.48;
+    wheel.pivot.position.y = getCarStats().wheelHeight;
     wheel.tire.rotation.x = 0;
     wheel.rim.rotation.x = 0;
   });
@@ -1256,6 +1377,13 @@ function warpBackToRoad() {
 function updateGame(delta) {
   if (!running || isWarping) return;
 
+  const carStats = getCarStats();
+
+  const maxSpeed = carStats.maxSpeed;
+  const acceleration = carStats.acceleration;
+  const braking = carStats.braking;
+  const reverseMaxSpeed = carStats.reverseMaxSpeed;
+
   const gas =
     touch.gas ||
     keys.w ||
@@ -1320,7 +1448,8 @@ function updateGame(delta) {
   // ======================================
 
   const maxSteering =
-    THREE.MathUtils.lerp(0.48, 0.30, speedFactor);
+    THREE.MathUtils.lerp(0.48, 0.30, speedFactor) *
+    carStats.steering;
 
   const targetSteering =
     steeringInput * maxSteering;
@@ -1344,7 +1473,6 @@ function updateGame(delta) {
     2.2 *
     Math.tan(steeringAngle);
 
-  // ドリフト中の追加旋回力
   const driftTurn =
     drifting && speed > 5
       ? steeringInput *
@@ -1384,12 +1512,12 @@ function updateGame(delta) {
     steeringInput * lateralForce * delta;
 
   const grip =
-    THREE.MathUtils.lerp(0.5, 0.04, driftAmount);
+    THREE.MathUtils.lerp(0.5, 0.04, driftAmount) *
+    carStats.grip;
 
   driftVelocity *=
     Math.max(0, 1 - grip * delta);
 
-  // 横滑り量を強化
   driftVelocity = THREE.MathUtils.clamp(
     driftVelocity,
     -16,
@@ -1507,7 +1635,7 @@ function updateGame(delta) {
 
   wheels.forEach((wheel, index) => {
     wheel.pivot.position.y =
-      0.48 +
+      getCarStats().wheelHeight +
       suspensionOffset * 0.35 +
       Math.sin(distance * 0.095 + index * 1.7) *
       0.018 * speedFactor;
@@ -1579,6 +1707,7 @@ function animate(now) {
 buildCourse(selectedCourse);
 selectCourse(selectedCourse);
 renderRouteSelection();
+selectCar(selectedCar);
 
 showScreen(titleScreen);
 showRaceUI(false);
