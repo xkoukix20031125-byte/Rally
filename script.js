@@ -1,8 +1,9 @@
 
- // ======================================
- // RALLY Ver.0.8
- // WIDER ROAD + TREE RECOVERY + REVERSE
- // ======================================
+// ======================================
+// RALLY Ver.0.9
+// ROAD ALIGNED START + ROAD ALIGNED RECOVERY
+// WIDER ROAD + TREE RECOVERY + REVERSE
+// ======================================
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
@@ -266,7 +267,7 @@ const routeData = {
       id: "route5",
       name: "LOST DESERT",
       difficulty: "EXPERT",
-      description: "A difficult route through twisting sand roads.",
+      description: "A difficult road through twisting sand roads.",
       amp: 21,
       freq: 6,
       phase: 0.4,
@@ -309,9 +310,18 @@ function roadX(z) {
   return base + mainCurve + smallCurve + longCurve;
 }
 
+// 道路の傾き（通常の微分方向）
 function getRoadSlope(z) {
   const step = 0.5;
-  return (roadX(z - step) - roadX(z + step)) / (step * 2);
+
+  return (
+    roadX(z + step) - roadX(z - step)
+  ) / (step * 2);
+}
+
+// 道路の進行方向に合わせた車体角度
+function getRoadYaw(z) {
+  return Math.atan(getRoadSlope(z));
 }
 
 // ======================================
@@ -459,7 +469,7 @@ function buildCourse(courseId) {
   ground.receiveShadow = true;
   courseGroup.add(ground);
 
-  // Main road: wider than Ver.0.7
+  // Main road
   const roadPoints = [];
 
   for (let z = 20; z >= -750; z -= 3) {
@@ -524,7 +534,6 @@ function buildCourse(courseId) {
     const center = roadX(z);
 
     if (courseId === "forest") {
-      // Trees moved closer to the road
       createTree(
         center - 9.5 - Math.random() * 5,
         z,
@@ -763,6 +772,8 @@ let touch = {
 };
 
 car.position.set(roadX(0), 0, 0);
+carYaw = getRoadYaw(0);
+car.rotation.set(0, carYaw, 0);
 
 // ======================================
 // UI REFERENCES
@@ -984,7 +995,8 @@ function resetCar() {
   elapsed = 0;
 
   steeringAngle = 0;
-  carYaw = Math.atan(getRoadSlope(0));
+  carYaw = getRoadYaw(0);
+
   driftVelocity = 0;
   driftAmount = 0;
   suspensionOffset = 0;
@@ -997,7 +1009,10 @@ function resetCar() {
   bodyGroup.position.set(0, 0, 0);
   bodyGroup.rotation.set(0, 0, 0);
 
+  // 道路中央に配置
   car.position.set(roadX(0), 0, 0);
+
+  // 道路のカーブに合わせて向きを設定
   car.rotation.set(0, carYaw, 0);
 
   wheels.forEach(wheel => {
@@ -1172,7 +1187,6 @@ function checkOffRoad() {
     const distanceFromCenter =
       Math.abs(worldPosition.x - center);
 
-    // Recovery boundary: near the trees
     if (distanceFromCenter > 9.0) {
       count++;
     }
@@ -1208,7 +1222,7 @@ function warpBackToRoad() {
 
   warpOverlay.classList.add("active");
 
-  // Move the car while the screen is dark
+  // 暗転中に道路中央へ復帰
   setTimeout(() => {
     const safeZ = THREE.MathUtils.clamp(
       car.position.z,
@@ -1218,10 +1232,14 @@ function warpBackToRoad() {
 
     const safeX = roadX(safeZ);
 
+    // 道路中央に移動
     car.position.set(safeX, 0, safeZ);
 
-    carYaw = Math.atan(getRoadSlope(safeZ));
-    car.rotation.y = carYaw;
+    // 復帰地点の道路の向きを取得
+    carYaw = getRoadYaw(safeZ);
+
+    // 車体の向きを道路に合わせる
+    car.rotation.set(0, carYaw, 0);
 
     driftVelocity = 0;
     driftAmount = 0;
@@ -1235,6 +1253,9 @@ function warpBackToRoad() {
     rearWheels.forEach(wheel => {
       wheel.rotation.y = 0;
     });
+
+    bodyGroup.position.set(0, 0, 0);
+    bodyGroup.rotation.set(0, 0, 0);
 
     speed *= 0.65;
 
