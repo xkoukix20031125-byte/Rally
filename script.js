@@ -652,9 +652,11 @@ function updateGame(delta) {
   // ==================================
 
   const turnRate =
-    (speed / wheelBase) *
-    Math.tan(steeringAngle);
+  (speed / (speed + 18)) *
+  2.2 *
+  Math.tan(steeringAngle);
 
+carYaw -= turnRate * delta;
   carYaw -= turnRate * delta;
 
   car.rotation.y = carYaw;
