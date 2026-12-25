@@ -328,15 +328,14 @@ for (const side of [-1, 1]) {
 }
 
 // ======================================
-// GAME STATE
+// GAME STATE - RALLY Ver.0.5
 // ======================================
 
 let speed = 0;
-let laneOffset = 0;
+let distance = 0;
 let running = false;
 let elapsed = 0;
 let lastTime = 0;
-let distance = 0;
 
 // Vehicle physics
 let steeringAngle = 0;
@@ -416,7 +415,6 @@ function formatTime(time) {
 
 function startGame() {
   speed = 0;
-  laneOffset = 0;
   distance = 0;
   elapsed = 0;
 
@@ -433,18 +431,20 @@ function startGame() {
   bodyGroup.position.set(0, 0, 0);
   bodyGroup.rotation.set(0, 0, 0);
 
-  rearWheels.forEach(wheel => {
-    wheel.rotation.y = 0;
+  car.rotation.set(0, 0, 0);
+  car.position.set(roadX(0), 0, 0);
+
+  wheels.forEach(wheel => {
+    wheel.pivot.rotation.set(0, 0, 0);
+    wheel.pivot.position.y = 0.48;
+  });
+
+  wheels.forEach(wheel => {
+    wheel.tire.rotation.x = 0;
+    wheel.rim.rotation.x = 0;
   });
 
   running = true;
-
-  car.position.set(roadX(0), 0, 0);
-  car.rotation.set(0, 0, 0);
-
-  frontWheels.forEach(wheel => {
-    wheel.rotation.y = 0;
-  });
 
   message.style.display = "none";
   lastTime = performance.now();
