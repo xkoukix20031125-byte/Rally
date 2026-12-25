@@ -674,7 +674,7 @@ function updateGame(delta) {
     );
 
   const driftSteerPower =
-  8 + speedFactor * 12;
+  5 + speedFactor * 3;
 
 const lateralForce = THREE.MathUtils.lerp(
   0.3,
