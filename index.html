@@ -4,39 +4,111 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#101820">
   <title>Rally</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="game">
-    <div id="hud">
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
       <div class="brand">RALLY</div>
       <div id="timer">00:00.000</div>
       <div id="speed">0 km/h</div>
     </div>
 
-    <div id="message">
-      <h1>RALLY</h1>
-      <p>3D RALLY RACING</p>
-      <button id="start">START RACE</button>
-    </div>
+    <!-- TITLE -->
+    <section id="title-screen" class="screen">
+      <div class="menu-panel">
+        <div class="eyebrow">3D RALLY RACING</div>
+        <h1 class="logo">RALLY</h1>
+        <p class="subtitle">DRIVE YOUR OWN LINE.</p>
+        <button id="start" class="main-button">START RALLY</button>
+        <div class="menu-footer">RALLY PROJECT / VER. 0.6</div>
+      </div>
+    </section>
 
-    <div id="controls">
+    <!-- COURSE SELECT -->
+    <section id="course-screen" class="screen hidden">
+      <div class="menu-panel course-panel">
+        <div class="eyebrow">CHOOSE YOUR DESTINATION</div>
+        <h1 class="screen-title">SELECT COURSE</h1>
+
+        <div class="course-list">
+          <button class="course-card selected" data-course="forest">
+            <span class="course-number">01</span>
+            <span class="course-name">FOREST</span>
+            <span class="course-description">GREEN WOODS / TECHNICAL</span>
+          </button>
+
+          <button class="course-card" data-course="mountain">
+            <span class="course-number">02</span>
+            <span class="course-name">MOUNTAIN</span>
+            <span class="course-description">ROCKY HILLS / CHALLENGE</span>
+          </button>
+
+          <button class="course-card" data-course="desert">
+            <span class="course-number">03</span>
+            <span class="course-name">DESERT</span>
+            <span class="course-description">SANDY ROAD / HIGH SPEED</span>
+          </button>
+        </div>
+
+        <div id="course-info">
+          <div id="course-info-name">FOREST COURSE</div>
+          <p id="course-info-description">
+            A winding road surrounded by a deep green forest.
+          </p>
+        </div>
+
+        <div class="menu-actions">
+          <button id="back-title" class="secondary-button">BACK</button>
+          <button id="ready" class="main-button">READY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN -->
+    <section id="countdown-screen" class="screen hidden">
+      <div class="countdown-label">GET READY</div>
+      <div id="countdown-number">3</div>
+      <div class="countdown-bottom">RACE STARTING...</div>
+    </section>
+
+    <!-- RESULT -->
+    <section id="result-screen" class="screen hidden">
+      <div class="menu-panel">
+        <div class="eyebrow">RACE COMPLETE</div>
+        <h1 class="result-title">FINISH!</h1>
+        <div class="result-label">YOUR TIME</div>
+        <div id="result-time">00:00.000</div>
+        <div id="result-course">FOREST</div>
+        <div class="menu-actions result-actions">
+          <button id="result-title" class="secondary-button">TITLE</button>
+          <button id="retry" class="main-button">RETRY</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RACE CONTROLS -->
+    <div id="controls" class="hidden">
       <div class="steering">
         <button id="left">◀</button>
         <button id="right">▶</button>
       </div>
+
       <div class="pedals">
         <button id="brake">BRAKE</button>
         <button id="accelerate">GAS</button>
       </div>
     </div>
 
-    <div id="help">WASD / ARROW KEYS</div>
+    <div id="help" class="hidden">WASD / ARROW KEYS</div>
+
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
-
