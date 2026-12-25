@@ -1,7 +1,7 @@
 
 // ======================================
-// RALLY Ver.0.9
-// ROAD ALIGNED START + ROAD ALIGNED RECOVERY
+// RALLY Ver.1.0
+// POWERFUL DRIFT + ROAD ALIGNED RECOVERY
 // WIDER ROAD + TREE RECOVERY + REVERSE
 // ======================================
 
@@ -310,7 +310,6 @@ function roadX(z) {
   return base + mainCurve + smallCurve + longCurve;
 }
 
-// 道路の傾き（通常の微分方向）
 function getRoadSlope(z) {
   const step = 0.5;
 
@@ -319,7 +318,6 @@ function getRoadSlope(z) {
   ) / (step * 2);
 }
 
-// 道路の進行方向に合わせた車体角度
 function getRoadYaw(z) {
   return Math.atan(getRoadSlope(z));
 }
@@ -456,7 +454,6 @@ function buildCourse(courseId) {
 
   materials.road.color.setHex(config.road);
 
-  // Ground
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(1000, 1500),
     new THREE.MeshStandardMaterial({
@@ -632,12 +629,10 @@ function addBox(parent, w, h, d, material, x, y, z) {
   return mesh;
 }
 
-// Body
 addBox(bodyGroup, 2.05, 0.65, 4.1, materials.red, 0, 0.8, 0);
 addBox(bodyGroup, 1.95, 0.18, 1.2, materials.red, 0, 1.18, -1.35);
 addBox(bodyGroup, 1.95, 0.25, 1.0, materials.red, 0, 1.12, 1.5);
 
-// Cabin
 const cabin = new THREE.Mesh(
   new THREE.BoxGeometry(1.55, 0.8, 1.85),
   materials.glass
@@ -647,22 +642,18 @@ cabin.position.set(0, 1.48, 0.05);
 cabin.castShadow = true;
 bodyGroup.add(cabin);
 
-// Roof
 addBox(bodyGroup, 1.6, 0.16, 1.75, materials.red, 0, 1.92, 0.05);
 
-// Side details
 for (const side of [-1, 1]) {
   addBox(bodyGroup, 0.12, 0.65, 1.85, materials.red, side * 0.83, 1.48, 0.05);
   addBox(bodyGroup, 0.28, 0.16, 0.22, materials.black, side * 1.12, 1.35, -0.65);
   addBox(bodyGroup, 0.035, 0.13, 1.2, materials.white, side * 1.04, 0.9, 0.35);
 }
 
-// Front grille and bumpers
 addBox(bodyGroup, 0.9, 0.28, 0.08, materials.black, 0, 0.78, -2.09);
 addBox(bodyGroup, 2.2, 0.22, 0.25, materials.black, 0, 0.48, -2.12);
 addBox(bodyGroup, 2.1, 0.2, 0.25, materials.black, 0, 0.48, 2.12);
 
-// Front lights
 for (const side of [-1, 1]) {
   const light = new THREE.Mesh(
     new THREE.BoxGeometry(0.42, 0.22, 0.1),
@@ -673,19 +664,16 @@ for (const side of [-1, 1]) {
   bodyGroup.add(light);
 }
 
-// Rear lights
 for (const side of [-1, 1]) {
   addBox(bodyGroup, 0.42, 0.2, 0.08, materials.darkRed, side * 0.72, 1.0, 2.08);
 }
 
-// Spoiler
 addBox(bodyGroup, 2.15, 0.12, 0.35, materials.black, 0, 1.65, 1.9);
 
 for (const side of [-1, 1]) {
   addBox(bodyGroup, 0.12, 0.42, 0.12, materials.metal, side * 0.8, 1.43, 1.9);
 }
 
-// Number panels
 addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, 1.055, 0.95, 0.3);
 addBox(bodyGroup, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
 
@@ -1009,10 +997,7 @@ function resetCar() {
   bodyGroup.position.set(0, 0, 0);
   bodyGroup.rotation.set(0, 0, 0);
 
-  // 道路中央に配置
   car.position.set(roadX(0), 0, 0);
-
-  // 道路のカーブに合わせて向きを設定
   car.rotation.set(0, carYaw, 0);
 
   wheels.forEach(wheel => {
@@ -1222,7 +1207,6 @@ function warpBackToRoad() {
 
   warpOverlay.classList.add("active");
 
-  // 暗転中に道路中央へ復帰
   setTimeout(() => {
     const safeZ = THREE.MathUtils.clamp(
       car.position.z,
@@ -1232,13 +1216,9 @@ function warpBackToRoad() {
 
     const safeX = roadX(safeZ);
 
-    // 道路中央に移動
     car.position.set(safeX, 0, safeZ);
 
-    // 復帰地点の道路の向きを取得
     carYaw = getRoadYaw(safeZ);
-
-    // 車体の向きを道路に合わせる
     car.rotation.set(0, carYaw, 0);
 
     driftVelocity = 0;
@@ -1303,7 +1283,10 @@ function updateGame(delta) {
   const steeringInput =
     (right ? 1 : 0) - (left ? 1 : 0);
 
-  // Acceleration + Reverse
+  // ======================================
+  // ACCELERATION + REVERSE
+  // ======================================
+
   if (gas) {
     if (speed < 0) {
       speed += braking * delta;
@@ -1332,7 +1315,10 @@ function updateGame(delta) {
 
   const speedFactor = Math.abs(speed) / maxSpeed;
 
-  // Front steering
+  // ======================================
+  // FRONT STEERING
+  // ======================================
+
   const maxSteering =
     THREE.MathUtils.lerp(0.48, 0.30, speedFactor);
 
@@ -1347,18 +1333,34 @@ function updateGame(delta) {
     wheel.rotation.y = steeringAngle;
   });
 
-  // Reverse steering
-  const turnRate =
+  // ======================================
+  // DRIFT STEERING POWER
+  // ======================================
+
+  const direction = speed < 0 ? -1 : 1;
+
+  const normalTurn =
     (Math.abs(speed) / (Math.abs(speed) + 18)) *
     2.2 *
     Math.tan(steeringAngle);
 
-  const direction = speed < 0 ? -1 : 1;
+  // ドリフト中の追加旋回力
+  const driftTurn =
+    drifting && speed > 5
+      ? steeringInput *
+        (1.0 + speedFactor * 0.8) *
+        driftAmount
+      : 0;
 
-  carYaw -= turnRate * delta * direction;
+  carYaw -=
+    (normalTurn + driftTurn) * delta * direction;
+
   car.rotation.y = carYaw;
 
-  // Drift
+  // ======================================
+  // DRIFT AMOUNT
+  // ======================================
+
   const driftTarget =
     drifting && speed > 5 ? 1 : 0;
 
@@ -1366,7 +1368,11 @@ function updateGame(delta) {
     (driftTarget - driftAmount) *
     Math.min(delta * (driftTarget ? 3.8 : 2.4), 1);
 
-  const driftSteerPower = 5 + speedFactor * 3;
+  // ======================================
+  // DRIFT LATERAL FORCE
+  // ======================================
+
+  const driftSteerPower = 9 + speedFactor * 5;
 
   const lateralForce = THREE.MathUtils.lerp(
     0.3,
@@ -1383,11 +1389,16 @@ function updateGame(delta) {
   driftVelocity *=
     Math.max(0, 1 - grip * delta);
 
+  // 横滑り量を強化
   driftVelocity = THREE.MathUtils.clamp(
     driftVelocity,
-    -10,
-    10
+    -16,
+    16
   );
+
+  // ======================================
+  // REAR SLIP
+  // ======================================
 
   const slipTarget = THREE.MathUtils.clamp(
     -driftVelocity * 0.035,
@@ -1403,7 +1414,10 @@ function updateGame(delta) {
     wheel.rotation.y = rearSlipAngle;
   });
 
-  // Movement
+  // ======================================
+  // MOVEMENT
+  // ======================================
+
   const movement = speed * delta * 1.5;
 
   const lateralMovement =
@@ -1417,10 +1431,12 @@ function updateGame(delta) {
     -Math.cos(carYaw) * movement -
     Math.sin(carYaw) * lateralMovement;
 
-  // Only forward movement counts toward the finish
   distance += Math.max(0, movement);
 
-  // Off-road detection
+  // ======================================
+  // OFF-ROAD DETECTION
+  // ======================================
+
   checkOffRoad();
 
   if (outsideWheels >= 3) {
@@ -1428,7 +1444,6 @@ function updateGame(delta) {
     return;
   }
 
-  // Off-road speed limits
   let roadSpeedLimit = maxSpeed;
 
   if (outsideWheels >= 2) {
@@ -1439,7 +1454,10 @@ function updateGame(delta) {
     speed = roadSpeedLimit;
   }
 
-  // Suspension
+  // ======================================
+  // SUSPENSION
+  // ======================================
+
   const roadBump =
     Math.sin(distance * 0.095) * 0.025 +
     Math.sin(distance * 0.21) * 0.012;
@@ -1457,7 +1475,10 @@ function updateGame(delta) {
   suspensionOffset +=
     suspensionVelocity * delta;
 
-  // Body movement
+  // ======================================
+  // BODY MOVEMENT
+  // ======================================
+
   const targetRoll =
     -steeringInput * 0.075 -
     driftVelocity * 0.010;
@@ -1480,7 +1501,10 @@ function updateGame(delta) {
   bodyGroup.rotation.x = bodyPitch;
   bodyGroup.rotation.z = bodyRoll;
 
-  // Wheels
+  // ======================================
+  // WHEELS
+  // ======================================
+
   wheels.forEach((wheel, index) => {
     wheel.pivot.position.y =
       0.48 +
@@ -1492,7 +1516,10 @@ function updateGame(delta) {
     wheel.rim.rotation.x -= movement * 1.5;
   });
 
-  // Timer and speed display
+  // ======================================
+  // TIMER + SPEED
+  // ======================================
+
   elapsed += delta;
 
   timerElement.textContent = formatTime(elapsed);
