@@ -1,7 +1,7 @@
 
 // ======================================
-// RALLY Ver.0.2
-// 3D RALLY RACING
+// RALLY Ver.0.2.1
+// STEERING UPDATE
 // ======================================
 
 const scene = new THREE.Scene();
@@ -87,10 +87,6 @@ function roadX(z) {
          Math.sin(z * 0.027) * 3;
 }
 
-function roadSlope(z) {
-  return (roadX(z - 0.5) - roadX(z + 0.5));
-}
-
 const roadPoints = [];
 
 for (let z = 20; z >= -750; z -= 5) {
@@ -100,10 +96,6 @@ for (let z = 20; z >= -750; z -= 5) {
 }
 
 const roadCurve = new THREE.CatmullRomCurve3(roadPoints);
-
-const roadGeometry = new THREE.BufferGeometry().setFromPoints(
-  roadCurve.getPoints(500)
-);
 
 const road = new THREE.Mesh(
   new THREE.TubeGeometry(roadCurve, 500, 5, 8, false),
@@ -143,10 +135,7 @@ for (const side of [-1, 1]) {
   scene.add(line);
 }
 
-// ======================================
-// ROAD MARKERS
-// ======================================
-
+// Road markers
 for (let z = 10; z > -750; z -= 12) {
   const marker = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.025, 4),
@@ -182,10 +171,9 @@ function createTree(x, z, scale = 1) {
 
   tree.position.set(x, 0, z);
   tree.scale.setScalar(scale);
+
   tree.traverse(obj => {
-    if (obj.isMesh) {
-      obj.castShadow = true;
-    }
+    if (obj.isMesh) obj.castShadow = true;
   });
 
   scene.add(tree);
@@ -194,8 +182,17 @@ function createTree(x, z, scale = 1) {
 for (let z = 15; z > -750; z -= 9) {
   const center = roadX(z);
 
-  createTree(center - 11 - Math.random() * 8, z, 0.8 + Math.random() * 0.7);
-  createTree(center + 11 + Math.random() * 8, z, 0.8 + Math.random() * 0.7);
+  createTree(
+    center - 11 - Math.random() * 8,
+    z,
+    0.8 + Math.random() * 0.7
+  );
+
+  createTree(
+    center + 11 + Math.random() * 8,
+    z,
+    0.8 + Math.random() * 0.7
+  );
 }
 
 // ======================================
@@ -215,13 +212,14 @@ function addBox(parent, w, h, d, material, x, y, z) {
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   parent.add(mesh);
+
   return mesh;
 }
 
 // Main body
 addBox(car, 2.05, 0.65, 4.1, materials.red, 0, 0.8, 0);
 
-// Front hood
+// Hood
 addBox(car, 1.95, 0.18, 1.2, materials.red, 0, 1.18, -1.35);
 
 // Rear body
@@ -240,22 +238,21 @@ car.add(cabin);
 // Roof
 addBox(car, 1.6, 0.16, 1.75, materials.red, 0, 1.92, 0.05);
 
-// Side window frames
+// Side details
 for (const side of [-1, 1]) {
   addBox(car, 0.12, 0.65, 1.85, materials.red, side * 0.83, 1.48, 0.05);
 
-  // Side mirrors
   addBox(car, 0.28, 0.16, 0.22, materials.black, side * 1.12, 1.35, -0.65);
 
-  // Door stripe
   addBox(car, 0.035, 0.13, 1.2, materials.white, side * 1.04, 0.9, 0.35);
 }
 
 // Front grille
 addBox(car, 0.9, 0.28, 0.08, materials.black, 0, 0.78, -2.09);
 
-// Front bumper
+// Bumpers
 addBox(car, 2.2, 0.22, 0.25, materials.black, 0, 0.48, -2.12);
+addBox(car, 2.1, 0.2, 0.25, materials.black, 0, 0.48, 2.12);
 
 // Front lights
 for (const side of [-1, 1]) {
@@ -273,9 +270,6 @@ for (const side of [-1, 1]) {
   addBox(car, 0.42, 0.2, 0.08, materials.darkRed, side * 0.72, 1.0, 2.08);
 }
 
-// Rear bumper
-addBox(car, 2.1, 0.2, 0.25, materials.black, 0, 0.48, 2.12);
-
 // Spoiler
 addBox(car, 2.15, 0.12, 0.35, materials.black, 0, 1.65, 1.9);
 
@@ -283,7 +277,7 @@ for (const side of [-1, 1]) {
   addBox(car, 0.12, 0.42, 0.12, materials.metal, side * 0.8, 1.43, 1.9);
 }
 
-// Rally number panel
+// Rally number panels
 addBox(car, 0.06, 0.45, 0.65, materials.white, 1.055, 0.95, 0.3);
 addBox(car, 0.06, 0.45, 0.65, materials.white, -1.055, 0.95, 0.3);
 
@@ -317,7 +311,7 @@ for (const side of [-1, 1]) {
   }
 }
 
-// Front wheel arches
+// Wheel arches
 for (const side of [-1, 1]) {
   for (const z of [-1.35, 1.35]) {
     const arch = new THREE.Mesh(
@@ -332,9 +326,6 @@ for (const side of [-1, 1]) {
   }
 }
 
-// Car position
-car.position.set(roadX(0), 0, 0);
-
 // ======================================
 // GAME STATE
 // ======================================
@@ -344,12 +335,14 @@ let laneOffset = 0;
 let running = false;
 let elapsed = 0;
 let lastTime = 0;
+let distance = 0;
 
 const maxSpeed = 55;
 const acceleration = 23;
 const braking = 45;
 
 let keys = {};
+
 let touch = {
   left: false,
   right: false,
@@ -357,7 +350,7 @@ let touch = {
   brake: false
 };
 
-let distance = 0;
+car.position.set(roadX(0), 0, 0);
 
 // ======================================
 // UI
@@ -380,6 +373,10 @@ function formatTime(time) {
   );
 }
 
+// ======================================
+// START GAME
+// ======================================
+
 function startGame() {
   speed = 0;
   laneOffset = 0;
@@ -388,6 +385,7 @@ function startGame() {
   running = true;
 
   car.position.set(roadX(0), 0, 0);
+  car.rotation.set(0, 0, 0);
 
   message.style.display = "none";
   lastTime = performance.now();
@@ -416,6 +414,7 @@ function bindTouch(id, key) {
 
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);
+
   button.addEventListener("lostpointercapture", () => {
     touch[key] = false;
   });
@@ -427,7 +426,7 @@ bindTouch("accelerate", "gas");
 bindTouch("brake", "brake");
 
 // ======================================
-// KEYBOARD CONTROLS
+// KEYBOARD
 // ======================================
 
 window.addEventListener("keydown", e => {
@@ -440,6 +439,7 @@ window.addEventListener("keyup", e => {
 
 window.addEventListener("blur", () => {
   keys = {};
+
   touch = {
     left: false,
     right: false,
@@ -453,21 +453,21 @@ window.addEventListener("blur", () => {
 // ======================================
 
 function updateCamera(delta) {
-  const targetX = car.position.x;
-  const targetZ = car.position.z;
-
   const desiredPosition = new THREE.Vector3(
-    targetX,
+    car.position.x,
     3.8,
-    targetZ + 9
+    car.position.z + 9
   );
 
-  camera.position.lerp(desiredPosition, Math.min(delta * 5, 1));
+  camera.position.lerp(
+    desiredPosition,
+    Math.min(delta * 5, 1)
+  );
 
   const lookTarget = new THREE.Vector3(
-    targetX,
+    car.position.x,
     0.9,
-    targetZ - 7
+    car.position.z - 7
   );
 
   camera.lookAt(lookTarget);
@@ -480,11 +480,27 @@ function updateCamera(delta) {
 function updateGame(delta) {
   if (!running) return;
 
-  const gas = touch.gas || keys["w"] || keys["arrowup"];
-  const brake = touch.brake || keys["s"] || keys["arrowdown"];
-  const left = touch.left || keys["a"] || keys["arrowleft"];
-  const right = touch.right || keys["d"] || keys["arrowright"];
+  const gas =
+    touch.gas ||
+    keys["w"] ||
+    keys["arrowup"];
 
+  const brake =
+    touch.brake ||
+    keys["s"] ||
+    keys["arrowdown"];
+
+  const left =
+    touch.left ||
+    keys["a"] ||
+    keys["arrowleft"];
+
+  const right =
+    touch.right ||
+    keys["d"] ||
+    keys["arrowright"];
+
+  // Acceleration
   if (gas) {
     speed += acceleration * delta;
   } else {
@@ -497,24 +513,50 @@ function updateGame(delta) {
 
   speed = THREE.MathUtils.clamp(speed, 0, maxSpeed);
 
+  // Steering input
+  const steeringInput =
+    (right ? 1 : 0) - (left ? 1 : 0);
+
   const steeringPower = 8 * (0.35 + speed / maxSpeed);
 
-  if (left) laneOffset -= steeringPower * delta;
-  if (right) laneOffset += steeringPower * delta;
+  laneOffset += steeringInput * steeringPower * delta;
 
-  laneOffset *= Math.max(0, 1 - delta * 0.8);
+  // Gradually return lateral movement
+  if (steeringInput === 0) {
+    laneOffset *= Math.max(0, 1 - delta * 0.8);
+  }
 
-  laneOffset = THREE.MathUtils.clamp(laneOffset, -7, 7);
+  laneOffset = THREE.MathUtils.clamp(
+    laneOffset,
+    -7,
+    7
+  );
 
+  // Move forward
   const movement = speed * delta * 1.5;
+
   distance += movement;
   car.position.z = -distance;
 
-  const center = roadX(car.position.z);
-  car.position.x = center + laneOffset;
+  // Position relative to road
+  car.position.x = roadX(car.position.z) + laneOffset;
 
-  // Follow road direction
-  car.rotation.y = Math.atan(roadSlope(car.position.z));
+  // ==================================
+  // NEW STEERING ROTATION
+  // ==================================
+
+  const targetRotation = -steeringInput * 0.35;
+
+  car.rotation.y +=
+    (targetRotation - car.rotation.y) *
+    Math.min(delta * 5, 1);
+
+  // Body roll
+  const targetRoll = -steeringInput * 0.08;
+
+  car.rotation.z +=
+    (targetRoll - car.rotation.z) *
+    Math.min(delta * 4, 1);
 
   // Wheel rotation
   wheels.forEach(wheel => {
@@ -523,12 +565,16 @@ function updateGame(delta) {
   });
 
   // Small body movement
-  car.position.y = Math.sin(elapsed * 12) * 0.025 * (speed / maxSpeed);
+  car.position.y =
+    Math.sin(elapsed * 12) *
+    0.025 *
+    (speed / maxSpeed);
 
   elapsed += delta;
 
   timerElement.textContent = formatTime(elapsed);
-  speedElement.textContent = Math.round(speed * 3.6) + " km/h";
+  speedElement.textContent =
+    Math.round(speed * 3.6) + " km/h";
 
   if (distance >= 750) {
     finishGame();
@@ -544,13 +590,17 @@ function finishGame() {
   speed = 0;
 
   message.style.display = "flex";
+
   message.innerHTML = `
     <h1>FINISH!</h1>
     <p>YOUR TIME: ${formatTime(elapsed)}</p>
     <button id="start">RETRY</button>
   `;
 
-  document.getElementById("start").addEventListener("click", startGame);
+  document.getElementById("start").addEventListener(
+    "click",
+    startGame
+  );
 }
 
 // ======================================
@@ -560,7 +610,11 @@ function finishGame() {
 function animate(now) {
   requestAnimationFrame(animate);
 
-  const delta = Math.min((now - (lastTime || now)) / 1000, 0.05);
+  const delta = Math.min(
+    (now - (lastTime || now)) / 1000,
+    0.05
+  );
+
   lastTime = now;
 
   updateGame(delta);
@@ -576,8 +630,13 @@ requestAnimationFrame(animate);
 // ======================================
 
 window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.aspect =
+    window.innerWidth / window.innerHeight;
+
   camera.updateProjectionMatrix();
 
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
 });
