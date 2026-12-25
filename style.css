@@ -610,3 +610,181 @@ button:active {
     height: 65px;
   }
 }
+
+/* ======================================
+   CAR SELECT SCREEN
+====================================== */
+
+.car-panel {
+  width: min(900px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+}
+
+.car-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin: 24px 0;
+}
+
+.car-card {
+  position: relative;
+  min-width: 0;
+  padding: 14px 8px;
+  border: 2px solid rgba(255,255,255,0.16);
+  border-radius: 10px;
+  background: rgba(255,255,255,0.055);
+  color: white;
+  cursor: pointer;
+  transition: 0.2s;
+  font-family: inherit;
+}
+
+.car-card:hover {
+  background: rgba(255,255,255,0.12);
+  transform: translateY(-3px);
+}
+
+.car-card.selected {
+  border-color: #e8b34b;
+  background: rgba(232,179,75,0.13);
+  box-shadow: 0 0 18px rgba(232,179,75,0.2);
+}
+
+.car-number {
+  text-align: left;
+  font-size: 11px;
+  color: #aaa;
+  letter-spacing: 2px;
+}
+
+.car-preview {
+  position: relative;
+  height: 105px;
+  margin: 12px 0;
+  overflow: hidden;
+}
+
+.preview-body {
+  position: absolute;
+  width: 75%;
+  height: 35px;
+  left: 12.5%;
+  top: 43px;
+  border-radius: 12px 12px 7px 7px;
+  background: #d52b32;
+  box-shadow: inset 0 -7px rgba(0,0,0,0.2);
+}
+
+.preview-roof {
+  position: absolute;
+  width: 40%;
+  height: 30px;
+  left: 30%;
+  top: 19px;
+  border-radius: 10px 10px 3px 3px;
+  background: #263e50;
+  border-top: 5px solid #d52b32;
+}
+
+.preview-wheel {
+  position: absolute;
+  width: 19px;
+  height: 28px;
+  top: 57px;
+  border-radius: 5px;
+  background: #101010;
+  border: 2px solid #777;
+}
+
+.preview-wheel.left {
+  left: 15%;
+}
+
+.preview-wheel.right {
+  right: 15%;
+}
+
+.sport-preview .preview-body {
+  background: #2479d0;
+}
+
+.sport-preview .preview-roof {
+  border-color: #2479d0;
+}
+
+.rally-preview .preview-body {
+  background: #d52b32;
+}
+
+.rally-preview .preview-roof {
+  border-color: #d52b32;
+}
+
+.offroad-preview .preview-body {
+  background: #d2a33c;
+  height: 43px;
+  top: 38px;
+}
+
+.offroad-preview .preview-roof {
+  background: #343434;
+  border-color: #d2a33c;
+}
+
+.car-name {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.car-description {
+  margin-top: 6px;
+  font-size: 9px;
+  color: #aaa;
+  letter-spacing: 1px;
+}
+
+#car-info {
+  min-height: 75px;
+  padding: 14px;
+  margin-bottom: 18px;
+  border-left: 3px solid #e8b34b;
+  background: rgba(255,255,255,0.05);
+}
+
+#car-info-name {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+#car-info-description {
+  margin: 7px 0 0;
+  color: #b8c1c9;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .car-list {
+    gap: 7px;
+  }
+
+  .car-card {
+    padding: 10px 4px;
+  }
+
+  .car-preview {
+    height: 75px;
+    transform: scale(0.9);
+  }
+
+  .car-name {
+    font-size: 13px;
+  }
+
+  .car-description {
+    font-size: 8px;
+  }
+}
