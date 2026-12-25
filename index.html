@@ -1,1 +1,42 @@
 
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Rally</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game">
+    <div id="hud">
+      <div class="brand">RALLY</div>
+      <div id="timer">00:00.000</div>
+      <div id="speed">0 km/h</div>
+    </div>
+
+    <div id="message">
+      <h1>RALLY</h1>
+      <p>3D RALLY RACING</p>
+      <button id="start">START RACE</button>
+    </div>
+
+    <div id="controls">
+      <div class="steering">
+        <button id="left">◀</button>
+        <button id="right">▶</button>
+      </div>
+      <div class="pedals">
+        <button id="brake">BRAKE</button>
+        <button id="accelerate">GAS</button>
+      </div>
+    </div>
+
+    <div id="help">WASD / ARROW KEYS</div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
+
